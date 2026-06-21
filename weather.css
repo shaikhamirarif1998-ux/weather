@@ -157,6 +157,9 @@ h3{
         font-weight: bold;
 }
 .pm{
+    display: inline-block;
+    width: 40px;
+    height: 20px;
     margin-left: 3%;
     color:#ade8f4;
  

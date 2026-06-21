@@ -61,8 +61,11 @@ searchbtn.addEventListener("click",async()=>{
         let lat=data[0].lat;
         let lon=data[0].lon;
         let location=await getlocation(lat,lon);
-        country.innerText=`${location.address.country}`
-        city.innerText=`${address[0].toUpperCase()}${address.slice(1).toLowerCase()}`;;
+        console.log(address);
+        console.log(location.address.country)
+        if(location.address.country==address[0].toUpperCase()+address.slice(1).toLowerCase()) country.innerText="";
+        else country.innerText=`${location.address.country}`
+         city.innerText=`${address[0].toUpperCase()}${address.slice(1).toLowerCase()}`;;
         getreading(lat,lon);
     }
     else{
