@@ -1,4 +1,4 @@
-let baseURLweather="https://api.open-meteo.com/v1/forecast?";
+let baseURLweather="https://api.weatherapi.com/v1/current.json?key=78da3925e9894c68bfb112630262506&q=";
 let baselocation="https://nominatim.openstreetmap.org/reverse?format=jsonv2&";
 let basesearchlocation="https://nominatim.openstreetmap.org/search?";
 let basehourlydata="https://api.open-meteo.com/v1/forecast";
@@ -19,11 +19,8 @@ let hourlytemp=document.querySelectorAll(".hourlytemp")
 const daynamearr=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
 window.addEventListener("DOMContentLoaded",()=>{
-    // displaying the todays date information
-    const date=new Date();
-    const monthnamearr=["Jan","Feb","Mar","Apr","May","June","July","Aug","Sep","Oct","Nov","Dec"]
-    dateclass.innerText=`${daynamearr[date.getDay()]},${monthnamearr[date.getMonth()]} ${date.getDate()},${date.getFullYear()}`;
-    //current location fetching
+    let currentDate=new Date();
+      //current location fetching
     navigator.geolocation.getCurrentPosition(async (position)=>{
       let lat=position.coords.latitude;
       let lon=position.coords.longitude;
@@ -34,23 +31,24 @@ window.addEventListener("DOMContentLoaded",()=>{
        //adding forecast days name
         let newOption=document.createElement("option");
                newOption.innerText="Today";
-               select.append(newOption);
-        for(let i=1;i<=7;i++){
-            var a=date.getDay()+i;
+               select.appendChild(newOption);
+        for(let i=1;i<=6;i++){
+            var a=currentDate.getDay()+i;
             if((a>=7)){
                 a-=7;
                let newOption=document.createElement("option");
                newOption.innerText=daynamearr[a];
-               select.append(newOption);
+               select.appendChild(newOption);
             }
             else{
              let newOption=document.createElement("option");
                newOption.innerText=daynamearr[a];
-               select.append(newOption);
+               select.appendChild(newOption);
             }
+        
         }
        getreading(lat,lon);
-       hourlydata(lat,lon,date);
+       hourlyweeklydata(lat,lon,currentDate);
        
     });
         });
@@ -61,12 +59,11 @@ searchbtn.addEventListener("click",async()=>{
         let lat=data[0].lat;
         let lon=data[0].lon;
         let location=await getlocation(lat,lon);
-        console.log(address);
-        console.log(location.address.country)
         if(location.address.country==address[0].toUpperCase()+address.slice(1).toLowerCase()) country.innerText="";
         else country.innerText=`${location.address.country}`
          city.innerText=`${address[0].toUpperCase()}${address.slice(1).toLowerCase()}`;;
-        getreading(lat,lon);
+        let currentDate=await getreading(lat,lon);
+        hourlyweeklydata(lat,lon,currentDate);
     }
     else{
         alert("pls enter location")
@@ -78,30 +75,51 @@ const getcordinates=async(address)=>{
     let datal= await responsel.json();
     return datal;
 }
+const displayDate=(date)=>{
+   // displaying the todays date information
+    const monthnamearr=["Jan","Feb","Mar","Apr","May","June","July","Aug","Sep","Oct","Nov","Dec"]
+    dateclass.innerText=`${daynamearr[date.getDay()]},${monthnamearr[date.getMonth()]} ${date.getDate()},${date.getFullYear()}`;
+     //hour update;
+        let currenthr=date.getHours();
+        hours.forEach((hr)=>{
+            currenthr++;
+        if(currenthr>24) currenthr-=24;
+        if(currenthr>12){
+                hr.innerText=`${currenthr-12}PM`
+            }
+        else{
+                hr.innerText=`${currenthr}AM`
+            }
+        })
+
+}
 const getreading=async(lat,lon)=>{
     //data fetching
-   let URLweather=`${baseURLweather}latitude=${lat}&longitude=${lon}&models=gfs_seamless&current=temperature_2m,precipitation,relative_humidity_2m,apparent_temperature,wind_speed_10m,visibility`;
+   let URLweather=`${baseURLweather}${lat},${lon}`
    let responseweather=await fetch(URLweather);
    let dataweather=await responseweather.json();
+   let searchlocationdate=new Date(dataweather.location.localtime)
+    await displayDate(searchlocationdate);
       // temperature reading
-    let temp=(dataweather.current.temperature_2m);
+    let temp=(dataweather.current.temp_c);
     tempclass.innerText=`${temp}°C`;
-    // feelslike reading
-    let feelstemp=(dataweather.current.apparent_temperature);
+    // // feelslike reading
+    let feelstemp=(dataweather.current.feelslike_c);
     feelclass.innerText=`${feelstemp}°C`
-    //humditiy reading
-    let humidity=(dataweather.current.relative_humidity_2m);
+    // //humditiy reading
+    let humidity=(dataweather.current.humidity);
     humidityclass.innerText=`${humidity}%`
-    //wind reading
-    let wind=dataweather.current.wind_speed_10m;
+    // //wind reading
+    let wind=dataweather.current.gust_kph;
     windclass.innerText=`${wind}km/h`;
-    //precipitation reading
-    let precipitation=(dataweather.current.precipitation);
+    // //precipitation reading
+    let precipitation=dataweather.current.precip_mm;
     precipitationclass.innerText=`${precipitation}mm`
 
-    //visibility reading
-    let visibility=(dataweather.current.visibility);
-    visibilityclass.innerText=`${visibility}m`
+    // //visibility reading
+    let visibility=dataweather.current.vis_km
+    visibilityclass.innerText=`${visibility}km`
+     return searchlocationdate;
 }
 const getlocation=async(lat,lon)=>{
     let URLlocation=`${baselocation}lat=${lat}&lon=${lon}`;
@@ -109,27 +127,41 @@ const getlocation=async(lat,lon)=>{
     let datalocation=await responselocation.json();
     return datalocation;
 }
-const hourlydata= async (lat,lon,date)=>{
-        let hourlyapi=`${basehourlydata}?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&timezone=auto`;
+
+const hourlyweeklydata= async (lat,lon,date)=>{
+        let hourlyapi=`${basehourlydata}?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&timezone=auto&current=temperature_2m`;
         let responsehr= await fetch(hourlyapi);
         let datahr= await responsehr.json();
-          //hour update;
-        let currenthr=date.getHours();
-        let countdiv=0;
-        hours.forEach(  (hr) => {
-            currenthr++; 
-            gethourlytempreading(currenthr,datahr,countdiv);  
-            countdiv++;
-            if(currenthr>=12){
-                hr.innerText=`${currenthr-12}PM`
-
+        currenthr=date.getHours();
+         gethourlytempreading(currenthr,datahr);  
+        //weekyl update
+        select.addEventListener("change",(event)=>{
+                 currenthrr=0;
+                 let currentday= event.target.value;
+                hours.forEach((hr)=>{
+                if(currenthrr==0) hr.innerText=`12PM`     
+                else hr.innerText=`${currenthrr}AM`;
+                currenthrr++;
+                })
+                const days=select.querySelectorAll("option");
+                days.forEach((day)=>{
+                if(day.value==currentday){
+                    if(day.index==0){
+                         gethourlytempreading(currenthr,datahr); 
+                    }
+                    else{
+                        gethourlytempreading((24*day.index)-1,datahr);
+                    }
             }
-            else{
-                hr.innerText=`${currenthr}AM`
-            }
+            }) 
         })
-  
-    }
- const gethourlytempreading=(currenthr,datahr,countdiv)=>{
-     hourlytemp[countdiv].innerText=`${datahr.hourly.temperature_2m[currenthr]}°C`;
- }
+       }
+const gethourlytempreading=(currenthr,datahr)=>{
+    let countdiv=0;
+    console.log(datahr);
+    hours.forEach(  (hr) => {
+        currenthr++; 
+        hourlytemp[countdiv].innerText=`${datahr.hourly.temperature_2m[currenthr]}°C`;
+        countdiv++;
+        })
+}
