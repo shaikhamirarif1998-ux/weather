@@ -132,16 +132,20 @@ const hourlyweeklydata= async (lat,lon,date)=>{
                 const days=select.querySelectorAll("option");
                 days.forEach((day)=>{
                 if(day.value==currentday){
-                 gethourlytempreading(currenthrforselectedday,datahr.forecast.forecastday[day.index].hour)
+                    if(currenthr>=24){
+                 gethourlytempreading(currenthrforselectedday,datahr.forecast.forecastday[day.index++].hour,day)
+                } 
+                   else{
+                      gethourlytempreading(currenthrforselectedday,datahr.forecast.forecastday[day.index].hour,day)
+                   }
                    }
             }) 
         })
        }
-const gethourlytempreading=(currenthr,datahr)=>{
+const gethourlytempreading=(currenthr,datahr,day)=>{
     let countdiv=0;
     hours.forEach(  (hr) => {
         if(currenthr>=24){
-            datahr=datahr.forecast.forecastday[++day.index].hour;
             currenthr-=24;
         }
         if(currenthr>12){
